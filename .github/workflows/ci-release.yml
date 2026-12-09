@@ -12,7 +12,7 @@ on:
     inputs:
       build-tool:
         description: >
-          Build tool to use: maven | gradle | npm | python. Use "auto" (default)
+          Build tool to use: maven | gradle | npm | pnpm | python. Use "auto" (default)
           to detect it from the repository contents.
         type: string
         default: "auto"

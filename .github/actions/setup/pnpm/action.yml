@@ -1,0 +1,70 @@
+name: "Setup Node (pnpm)"
+description: >
+  Provisions pnpm and a Node.js runtime for a pnpm project. The repository must
+  already be checked out before this runs so pnpm's packageManager field and the
+  dependency cache can be resolved from the workspace.
+
+inputs:
+  runtime-version:
+    description: "Node.js version to install. Empty falls back to the default."
+    required: false
+    default: ""
+  working-directory:
+    description: "Directory that contains package.json."
+    required: false
+    default: "."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Inspect pnpm configuration
+      id: pnpm-meta
+      shell: bash
+      run: |
+        set -euo pipefail
+        WORKDIR="${{ inputs.working-directory }}"
+
+        PACKAGE_JSON_FILE=""
+        if [ -f "${WORKDIR}/package.json" ] && grep -qE '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' "${WORKDIR}/package.json"; then
+          PACKAGE_JSON_FILE="${WORKDIR}/package.json"
+        elif [ -f "package.json" ] && grep -qE '"packageManager"[[:space:]]*:[[:space:]]*"pnpm@' "package.json"; then
+          PACKAGE_JSON_FILE="package.json"
+        fi
+
+        LOCKFILE=""
+        if [ -f "${WORKDIR}/pnpm-lock.yaml" ]; then
+          LOCKFILE="${WORKDIR}/pnpm-lock.yaml"
+        elif [ -f "pnpm-lock.yaml" ]; then
+          LOCKFILE="pnpm-lock.yaml"
+        fi
+
+        echo "package-json-file=${PACKAGE_JSON_FILE}" >> "$GITHUB_OUTPUT"
+        echo "lockfile=${LOCKFILE}" >> "$GITHUB_OUTPUT"
+
+    - name: Set up pnpm (from packageManager)
+      if: steps.pnpm-meta.outputs.package-json-file != ''
+      uses: pnpm/action-setup@v4
+      with:
+        package_json_file: ${{ steps.pnpm-meta.outputs.package-json-file }}
+
+    - name: Set up pnpm (default)
+      if: steps.pnpm-meta.outputs.package-json-file == ''
+      uses: pnpm/action-setup@v4
+      with:
+        version: 10
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.runtime-version != '' && inputs.runtime-version || '20' }}
+        cache: ${{ steps.pnpm-meta.outputs.lockfile != '' && 'pnpm' || '' }}
+        cache-dependency-path: ${{ steps.pnpm-meta.outputs.lockfile }}
+
+    - name: Check tooling
+      shell: bash
+      run: |
+        echo "===== Tooling (pnpm) ====="
+        node --version
+        pnpm --version
+        git --version
+        date

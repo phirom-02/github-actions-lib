@@ -9,30 +9,31 @@ each stage to the matching provider through declarative `if:` conditions.
 
 ## Supported build tools
 
-| Tool   | Detected by (in order)                                        | Runtime installed | Version read from                                           |
-| ------ | ------------------------------------------------------------- | ----------------- | ----------------------------------------------------------- |
-| maven  | `pom.xml`                                                     | JDK (temurin)     | `project.version` via `help:evaluate`                       |
-| gradle | `build.gradle`, `build.gradle.kts`, `settings.gradle(.kts)`   | JDK (temurin)     | Gradle`project.version` (init script)                       |
-| npm    | `package.json`                                                | Node.js           | `package.json` `version`                                    |
-| python | `pyproject.toml`, `setup.py`, `setup.cfg`, `requirements.txt` | Python            | `pyproject.toml` / `setup.cfg` / `setup.py` / `__init__.py` |
+| Tool   | Detected by (in order)                                                    | Runtime installed | Version read from                                           |
+| ------ | ------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------- |
+| maven  | `pom.xml`                                                                 | JDK (temurin)     | `project.version` via `help:evaluate`                       |
+| gradle | `build.gradle`, `build.gradle.kts`, `settings.gradle(.kts)`               | JDK (temurin)     | Gradle `project.version` (init script)                      |
+| pnpm   | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, or `packageManager: "pnpm@..."`  | Node.js + pnpm    | `package.json` `version`                                    |
+| npm    | `package.json`                                                            | Node.js           | `package.json` `version`                                    |
+| python | `pyproject.toml`, `setup.py`, `setup.cfg`, `requirements.txt`             | Python            | `pyproject.toml` / `setup.cfg` / `setup.py` / `__init__.py` |
 
-Detection can be overridden with the `build-tool` input (`maven|gradle|npm|python`).
+Detection can be overridden with the `build-tool` input (`maven|gradle|npm|pnpm|python`).
 
 ## Architecture
 
 ```
 .github/actions/
-  detect/                      # resolve build-tool (explicit or auto-detect)
-  setup/{maven,gradle,npm,python}/        # install runtime
-  version/{maven,gradle,npm,python}/      # resolve group/artifact/version + image tag
-  build/{maven,gradle,npm,python}/        # build + test + upload reports
-  version-bump/{maven,gradle,npm,python}/ # write a version into the manifest
-  initialization/              # orchestrator: checkout + routed setup + routed version
-  docker-build/                # checkout + routed build + docker build/push
-  docker-promote/              # re-tag & push an existing image
-  release/                     # git-flow release finish (routes version-bump)
-  release-in-place/            # release commits + tag on the current branch
-  post-process/                # always-run summary / notification
+  detect/                                     # resolve build-tool (explicit or auto-detect)
+  setup/{maven,gradle,npm,pnpm,python}/       # install runtime
+  version/{maven,gradle,npm,pnpm,python}/     # resolve group/artifact/version + image tag
+  build/{maven,gradle,npm,pnpm,python}/       # build + test + upload reports
+  version-bump/{maven,gradle,npm,pnpm,python}/# write a version into the manifest
+  initialization/                             # orchestrator: checkout + routed setup + routed version
+  docker-build/                               # checkout + routed build + docker build/push
+  docker-promote/                             # re-tag & push an existing image
+  release/                                    # git-flow release finish (routes version-bump)
+  release-in-place/                           # release commits + tag on the current branch
+  post-process/                               # always-run summary / notification
 ```
 
 Every provider implements the same **uniform contract**, so the workflow is
@@ -59,7 +60,7 @@ jobs:
     uses: kimsang-mok/github-actions-lib/.github/workflows/ci-release.yml@main
     with:
       image-name: my-org/my-app
-      # build-tool: auto      # or maven | gradle | npm | python
+      # build-tool: auto      # or maven | gradle | npm | pnpm | python
       # runtime-version: '21' # JDK / Node / Python version (per-tool default otherwise)
       # working-directory: .
       # release-mode: git-flow  # or in-place | none (see "Release modes")
@@ -73,22 +74,22 @@ Add a `Dockerfile` (path configurable via the `dockerfile` input) in
 
 ### Inputs
 
-| Input               | Default      | Description                                               |
-| ------------------- | ------------ | --------------------------------------------------------- |
-| `build-tool`        | `auto`       | `maven` \| `gradle` \| `npm` \| `python` \| `auto`        |
-| `runtime-version`   | `""`         | JDK / Node / Python version (empty = provider default)    |
-| `java-version`      | `""`         | Deprecated alias, used as a fallback for`runtime-version` |
-| `working-directory` | `.`          | Folder containing the build manifest                      |
-| `image-name`        | (required)   | Image name without registry/tag                           |
-| `registry`          | `ghcr.io`    | Container registry host                                   |
-| `dockerfile`        | `Dockerfile` | Dockerfile path, relative to`working-directory`           |
-| `release-mode`      | `git-flow`   | `git-flow` \| `in-place` \| `none` (see Release modes)     |
-| `release-version`   | `""`         | Explicit release version (empty = strip `-SNAPSHOT`)      |
-| `next-snapshot-version` | `""`     | Explicit next snapshot (empty = patch + 1)                |
-| `release-branch`    | `main`       | git-flow only: receives the released version              |
-| `develop-branch`    | `develop`    | git-flow only: receives the next development snapshot     |
-| `skip-tests`        | `true`       | Skip unit tests during the build stage                    |
-| `skip-promote`      | `false`      | Skip the docker promote stage                             |
+| Input               | Default      | Description                                                    |
+| ------------------- | ------------ | -------------------------------------------------------------- |
+| `build-tool`        | `auto`       | `maven` \| `gradle` \| `npm` \| `pnpm` \| `python` \| `auto`   |
+| `runtime-version`   | `""`         | JDK / Node / Python version (empty = provider default)         |
+| `java-version`      | `""`         | Deprecated alias, used as a fallback for`runtime-version`      |
+| `working-directory` | `.`          | Folder containing the build manifest                           |
+| `image-name`        | (required)   | Image name without registry/tag                                |
+| `registry`          | `ghcr.io`    | Container registry host                                        |
+| `dockerfile`        | `Dockerfile` | Dockerfile path, relative to`working-directory`                |
+| `release-mode`      | `git-flow`   | `git-flow` \| `in-place` \| `none` (see Release modes)         |
+| `release-version`   | `""`         | Explicit release version (empty = strip `-SNAPSHOT`)           |
+| `next-snapshot-version` | `""`     | Explicit next snapshot (empty = patch + 1)                     |
+| `release-branch`    | `main`       | git-flow only: receives the released version                   |
+| `develop-branch`    | `develop`    | git-flow only: receives the next development snapshot          |
+| `skip-tests`        | `true`       | Skip unit tests during the build stage                         |
+| `skip-promote`      | `false`      | Skip the docker promote stage                                  |
 
 ### Secrets
 
@@ -146,9 +147,11 @@ The release is cut from the branch selected in the dropdown (in-place) or from
 
 ## Notes / limitations
 
-- Detection order is `maven > gradle > npm > python`; set `build-tool`
+- Detection order is `maven > gradle > pnpm > npm > python`; set `build-tool`
   explicitly if a repo contains more than one manifest.
-- `-SNAPSHOT` release suffixes are valid npm prereleases; the released version
+- For `pnpm`, the pnpm version is read from `package.json`'s `packageManager`
+  field when present, otherwise it defaults to pnpm 10.
+- `-SNAPSHOT` release suffixes are valid npm/pnpm prereleases; the released version
   is the current version with any `-SNAPSHOT` suffix stripped.
 - The pipeline references composite actions with relative paths
   (`$/.github/actions/...`), which resolve against this repository.

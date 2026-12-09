@@ -62,6 +62,13 @@ runs:
       with:
         runtime-version: ${{ inputs.runtime-version }}
 
+    - name: Setup pnpm
+      if: inputs.build-tool == 'pnpm'
+      uses: $/.github/actions/setup/pnpm
+      with:
+        runtime-version: ${{ inputs.runtime-version }}
+        working-directory: ${{ inputs.working-directory }}
+
     - name: Setup Python
       if: inputs.build-tool == 'python'
       uses: $/.github/actions/setup/python
@@ -90,6 +97,13 @@ runs:
       id: npm
       if: inputs.build-tool == 'npm'
       uses: $/.github/actions/version/npm
+      with:
+        working-directory: ${{ inputs.working-directory }}
+
+    - name: Resolve pnpm
+      id: pnpm
+      if: inputs.build-tool == 'pnpm'
+      uses: $/.github/actions/version/pnpm
       with:
         working-directory: ${{ inputs.working-directory }}
 

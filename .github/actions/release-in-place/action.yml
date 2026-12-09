@@ -10,7 +10,7 @@ description: >
 
 inputs:
   build-tool:
-    description: "Build tool: maven | gradle | npm | python."
+    description: "Build tool: maven | gradle | npm | pnpm | python."
     required: true
   runtime-version:
     description: "Runtime version used by the version-bump provider."
@@ -87,6 +87,13 @@ runs:
         runtime-version: ${{ inputs.runtime-version }}
         working-directory: ${{ inputs.working-directory }}
 
+    - name: Setup runtime (pnpm)
+      if: inputs.build-tool == 'pnpm'
+      uses: $/.github/actions/setup/pnpm
+      with:
+        runtime-version: ${{ inputs.runtime-version }}
+        working-directory: ${{ inputs.working-directory }}
+
     - name: Setup runtime (python)
       if: inputs.build-tool == 'python'
       uses: $/.github/actions/setup/python
@@ -113,6 +120,13 @@ runs:
       if: inputs.build-tool == 'npm'
       id: npm
       uses: $/.github/actions/version/npm
+      with:
+        working-directory: ${{ inputs.working-directory }}
+
+    - name: Read current version (pnpm)
+      if: inputs.build-tool == 'pnpm'
+      id: pnpm
+      uses: $/.github/actions/version/pnpm
       with:
         working-directory: ${{ inputs.working-directory }}
 
@@ -174,6 +188,13 @@ runs:
         version: ${{ steps.compute.outputs.released-version }}
         working-directory: ${{ inputs.working-directory }}
 
+    - name: Stamp release version (pnpm)
+      if: inputs.build-tool == 'pnpm'
+      uses: $/.github/actions/version-bump/pnpm
+      with:
+        version: ${{ steps.compute.outputs.released-version }}
+        working-directory: ${{ inputs.working-directory }}
+
     - name: Stamp release version (python)
       if: inputs.build-tool == 'python'
       uses: $/.github/actions/version-bump/python
@@ -210,6 +231,13 @@ runs:
     - name: Bump snapshot (npm)
       if: inputs.build-tool == 'npm'
       uses: $/.github/actions/version-bump/npm
+      with:
+        version: ${{ steps.compute.outputs.next-version }}
+        working-directory: ${{ inputs.working-directory }}
+
+    - name: Bump snapshot (pnpm)
+      if: inputs.build-tool == 'pnpm'
+      uses: $/.github/actions/version-bump/pnpm
       with:
         version: ${{ steps.compute.outputs.next-version }}
         working-directory: ${{ inputs.working-directory }}

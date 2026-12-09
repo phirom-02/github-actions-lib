@@ -1,0 +1,28 @@
+# Example caller for a pnpm project. Copy into your repo's .github/workflows/.
+name: Release (pnpm)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:          # "Run workflow" button / `gh workflow run`
+    inputs:
+      release-version:
+        description: "Release version (empty = current version without -SNAPSHOT)"
+        type: string
+        default: ""
+      next-snapshot-version:
+        description: "Next snapshot version (empty = patch + 1)"
+        type: string
+        default: ""
+
+jobs:
+  ci:
+    uses: kimsang-mok/github-actions-lib/.github/workflows/ci-release.yml@main
+    with:
+      image-name: my-org/my-node-app
+      build-tool: pnpm   # auto-detected from pnpm-lock.yaml / pnpm-workspace.yaml / packageManager
+      runtime-version: "20"
+      skip-tests: false
+      release-mode: in-place  # git-flow | in-place | none
+      release-version: ${{ inputs.release-version }}
+      next-snapshot-version: ${{ inputs.next-snapshot-version }}
+    secrets: inherit
